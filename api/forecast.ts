@@ -7,7 +7,7 @@ import {
 import { fetchOpenMeteoModel } from '../src/lib/forecast/openMeteo.js';
 import { buildForecastResponse } from '../src/lib/forecast/service.js';
 import type { ForecastCalibration, ForecastResponse } from '../src/types/forecast.js';
-import { ERROR_CACHE_CONTROL, guardPublicApi } from '../src/lib/http/publicApi.js';
+import { guardPublicApi } from '../src/lib/http/publicApi.js';
 
 const CACHE_CONTROL =
   'public, max-age=0, s-maxage=10800, stale-while-revalidate=1800';
@@ -38,7 +38,7 @@ export function createForecastHandler(loadForecast: ForecastLoader) {
               ? error.message
               : 'No se pudo obtener el pronóstico.',
         },
-        { status: 503, headers: { 'Cache-Control': ERROR_CACHE_CONTROL } },
+        { status: 503, headers: { 'Cache-Control': 'no-store' } },
       );
     }
   });

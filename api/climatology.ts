@@ -1,5 +1,5 @@
 import { fetchClimatology } from '../src/lib/forecast/climatology.js';
-import { ERROR_CACHE_CONTROL, guardPublicApi } from '../src/lib/http/publicApi.js';
+import { guardPublicApi } from '../src/lib/http/publicApi.js';
 
 const CACHE_CONTROL = 'public, max-age=0, s-maxage=86400, stale-while-revalidate=21600';
 type Loader = () => Promise<unknown>;
@@ -20,7 +20,7 @@ export function createClimatologyHandler(loader: Loader) {
           error: 'CLIMATOLOGY_UNAVAILABLE',
           message: error instanceof Error ? error.message : 'No se pudo obtener la referencia histórica.',
         },
-        { status: 503, headers: { 'Cache-Control': ERROR_CACHE_CONTROL } },
+        { status: 503, headers: { 'Cache-Control': 'no-store' } },
       );
     }
   });

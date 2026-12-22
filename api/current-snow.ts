@@ -2,7 +2,7 @@ import { buildCurrentSnowResponse } from '../src/lib/current-snow/service.js';
 import { getDatabaseClient, runSafely } from '../src/lib/database/client.js';
 import { saveSnowObservations } from '../src/lib/database/snowObservations.js';
 import type { CurrentSnowResponse } from '../src/types/currentSnow.js';
-import { ERROR_CACHE_CONTROL, guardPublicApi } from '../src/lib/http/publicApi.js';
+import { guardPublicApi } from '../src/lib/http/publicApi.js';
 
 const CACHE_CONTROL =
   'public, max-age=0, s-maxage=3600, stale-while-revalidate=10800';
@@ -33,7 +33,7 @@ export function createCurrentSnowHandler(loadCurrentSnow: CurrentSnowLoader) {
               ? error.message
               : 'No se pudo obtener la nieve actual.',
         },
-        { status: 503, headers: { 'Cache-Control': ERROR_CACHE_CONTROL } },
+        { status: 503, headers: { 'Cache-Control': 'no-store' } },
       );
     }
   });
