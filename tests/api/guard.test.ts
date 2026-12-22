@@ -35,53 +35,74 @@ describe.each(endpoints)('/api/%s', (name, create) => {
     expect(loader).not.toHaveBeenCalled();
   });
 
-  test('a single failure is not remembered: the retry brings data', async () => {
-    const loader = vi.fn().mockRejectedValueOnce(new Error('down')).mockResolvedValue({ ok: true });
+  const down = async () => {
+    throw new Error('down');
+  };
+
+  test('two failures are not remembered: the second retry brings data', async () => {
+    const loader = vi.fn().mockImplementationOnce(down).mockImplementationOnce(down).mockResolvedValue({ ok: true });
     const handler = create(loader);
 
     const first = await handler(new Request(url));
     const retry = await handler(new Request(url));
+    const secondRetry = await handler(new Request(url));
 
-    expect(first.status).toBe(503);
+    expect([first.status, retry.status, secondRetry.status]).toEqual([503, 503, 200]);
     expect(first.headers.get('cache-control')).toBe('no-store');
-    expect(retry.status).toBe(200);
+    expect(retry.headers.get('cache-control')).toBe('no-store');
   });
 
-  test('after a second failure in a row, does not ask the source again for 30 seconds', async () => {
+  test('after a third failure in a row, does not ask the source again for 30 seconds', async () => {
     vi.useFakeTimers();
-    const loader = vi.fn(async () => {
-      throw new Error('down');
-    });
+    const loader = vi.fn(down);
     const handler = create(loader);
 
     await handler(new Request(url));
-    const second = await handler(new Request(url));
-    vi.advanceTimersByTime(29_000);
+    await handler(new Request(url));
     const third = await handler(new Request(url));
+    vi.advanceTimersByTime(29_000);
+    const fourth = await handler(new Request(url));
 
-    expect(loader).toHaveBeenCalledTimes(2);
-    expect([second.status, third.status]).toEqual([503, 503]);
-    expect(second.headers.get('cache-control')).toBe('public, max-age=0, s-maxage=30');
+    expect(loader).toHaveBeenCalledTimes(3);
+    expect([third.status, fourth.status]).toEqual([503, 503]);
     expect(third.headers.get('cache-control')).toBe('public, max-age=0, s-maxage=30');
-    expect(await third.json()).toEqual(await second.json());
+    expect(fourth.headers.get('cache-control')).toBe('public, max-age=0, s-maxage=30');
+    expect(await fourth.json()).toEqual(await third.json());
 
     vi.advanceTimersByTime(1_000);
     await handler(new Request(url));
-    expect(loader).toHaveBeenCalledTimes(3);
+    expect(loader).toHaveBeenCalledTimes(4);
+  });
+
+  test('forgets the failures once the last one is more than 60 seconds old', async () => {
+    vi.useFakeTimers();
+    const loader = vi.fn(down);
+    const handler = create(loader);
+
+    await handler(new Request(url));
+    await handler(new Request(url));
+    vi.advanceTimersByTime(60_001);
+    const late = await handler(new Request(url));
+    await handler(new Request(url));
+
+    expect(late.headers.get('cache-control')).toBe('no-store');
+    expect(loader).toHaveBeenCalledTimes(4);
   });
 
   test('a success starts the count of failures again', async () => {
     const loader = vi
       .fn()
-      .mockRejectedValueOnce(new Error('down'))
+      .mockImplementationOnce(down)
+      .mockImplementationOnce(down)
       .mockResolvedValueOnce({ ok: true })
-      .mockRejectedValueOnce(new Error('down'))
+      .mockImplementationOnce(down)
+      .mockImplementationOnce(down)
       .mockResolvedValue({ ok: true });
     const handler = create(loader);
 
     const statuses = [];
-    for (let i = 0; i < 4; i += 1) statuses.push((await handler(new Request(url))).status);
+    for (let i = 0; i < 6; i += 1) statuses.push((await handler(new Request(url))).status);
 
-    expect(statuses).toEqual([503, 200, 503, 200]);
+    expect(statuses).toEqual([503, 503, 200, 503, 503, 200]);
   });
 });
