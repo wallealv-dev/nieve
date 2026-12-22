@@ -1,10 +1,11 @@
 import { buildHourlyResponse } from '../src/lib/forecast/hourlyService.js';
+import { guardPublicApi } from '../src/lib/http/publicApi.js';
 
 const CACHE_CONTROL = 'public, max-age=0, s-maxage=3600, stale-while-revalidate=900';
 type HourlyLoader = () => Promise<unknown>;
 
 export function createHourlyHandler(loadHourly: HourlyLoader) {
-  return async function handleHourlyRequest(request: Request): Promise<Response> {
+  return guardPublicApi(async function handleHourlyRequest(request: Request): Promise<Response> {
     if (request.method !== 'GET') {
       return Response.json(
         { error: 'METHOD_NOT_ALLOWED', message: 'Solo se admite GET.' },
@@ -27,7 +28,7 @@ export function createHourlyHandler(loadHourly: HourlyLoader) {
         { status: 503, headers: { 'Cache-Control': 'no-store' } },
       );
     }
-  };
+  });
 }
 
 export const handleHourlyRequest = createHourlyHandler(buildHourlyResponse);

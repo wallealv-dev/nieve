@@ -1,10 +1,11 @@
 import { fetchRoadStatus } from '../src/lib/road/service.js';
+import { guardPublicApi } from '../src/lib/http/publicApi.js';
 
 const CACHE_CONTROL = 'public, max-age=0, s-maxage=1800, stale-while-revalidate=1800';
 type Loader = () => Promise<unknown>;
 
 export function createRoadHandler(loader: Loader) {
-  return async function handle(request: Request): Promise<Response> {
+  return guardPublicApi(async function handle(request: Request): Promise<Response> {
     if (request.method !== 'GET') {
       return Response.json(
         { error: 'METHOD_NOT_ALLOWED', message: 'Solo se admite GET.' },
@@ -22,7 +23,7 @@ export function createRoadHandler(loader: Loader) {
         { status: 503, headers: { 'Cache-Control': 'no-store' } },
       );
     }
-  };
+  });
 }
 
 export const handleRoadRequest = createRoadHandler(fetchRoadStatus);

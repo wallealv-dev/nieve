@@ -7,6 +7,7 @@ import {
 import { fetchOpenMeteoModel } from '../src/lib/forecast/openMeteo.js';
 import { buildForecastResponse } from '../src/lib/forecast/service.js';
 import type { ForecastCalibration, ForecastResponse } from '../src/types/forecast.js';
+import { guardPublicApi } from '../src/lib/http/publicApi.js';
 
 const CACHE_CONTROL =
   'public, max-age=0, s-maxage=10800, stale-while-revalidate=1800';
@@ -14,7 +15,7 @@ const CACHE_CONTROL =
 type ForecastLoader = () => Promise<unknown>;
 
 export function createForecastHandler(loadForecast: ForecastLoader) {
-  return async function handleForecastRequest(request: Request): Promise<Response> {
+  return guardPublicApi(async function handleForecastRequest(request: Request): Promise<Response> {
     if (request.method !== 'GET') {
       return Response.json(
         { error: 'METHOD_NOT_ALLOWED', message: 'Solo se admite GET.' },
@@ -40,7 +41,7 @@ export function createForecastHandler(loadForecast: ForecastLoader) {
         { status: 503, headers: { 'Cache-Control': 'no-store' } },
       );
     }
-  };
+  });
 }
 
 export interface ForecastLoaderDependencies {
