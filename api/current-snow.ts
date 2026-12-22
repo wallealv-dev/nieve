@@ -2,6 +2,7 @@ import { buildCurrentSnowResponse } from '../src/lib/current-snow/service.js';
 import { getDatabaseClient, runSafely } from '../src/lib/database/client.js';
 import { saveSnowObservations } from '../src/lib/database/snowObservations.js';
 import type { CurrentSnowResponse } from '../src/types/currentSnow.js';
+import { ERROR_CACHE_CONTROL, guardPublicApi } from '../src/lib/http/publicApi.js';
 
 const CACHE_CONTROL =
   'public, max-age=0, s-maxage=3600, stale-while-revalidate=10800';
@@ -9,7 +10,7 @@ const CACHE_CONTROL =
 type CurrentSnowLoader = () => Promise<unknown>;
 
 export function createCurrentSnowHandler(loadCurrentSnow: CurrentSnowLoader) {
-  return async function handleCurrentSnowRequest(request: Request): Promise<Response> {
+  return guardPublicApi(async function handleCurrentSnowRequest(request: Request): Promise<Response> {
     if (request.method !== 'GET') {
       return Response.json(
         { error: 'METHOD_NOT_ALLOWED', message: 'Solo se admite GET.' },
@@ -32,10 +33,10 @@ export function createCurrentSnowHandler(loadCurrentSnow: CurrentSnowLoader) {
               ? error.message
               : 'No se pudo obtener la nieve actual.',
         },
-        { status: 503, headers: { 'Cache-Control': 'no-store' } },
+        { status: 503, headers: { 'Cache-Control': ERROR_CACHE_CONTROL } },
       );
     }
-  };
+  });
 }
 
 export interface CurrentSnowLoaderDependencies {
