@@ -56,4 +56,27 @@ describe('registerServiceWorker', () => {
     expect(result.registration).toBeNull();
     expect(result.message).toBe('blocked');
   });
+
+  test('looks for a new version when an installed app comes back to the front', async () => {
+    const registration = { update: vi.fn().mockResolvedValue(undefined) };
+    const navigatorLike = {
+      serviceWorker: { register: vi.fn().mockResolvedValue(registration) },
+    } as unknown as Navigator;
+    await registerServiceWorker(navigatorLike);
+    expect(registration.update).not.toHaveBeenCalled();
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(registration.update).toHaveBeenCalledTimes(1);
+  });
+
+  test('passes on the worker notice that fresher data arrived', async () => {
+    const serviceWorker = Object.assign(new EventTarget(), { register: vi.fn().mockResolvedValue({}) });
+    const onData = vi.fn();
+    window.addEventListener('snow-monitor:data-updated', onData);
+    await registerServiceWorker({ serviceWorker } as unknown as Navigator);
+    serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'otra cosa' } }));
+    expect(onData).not.toHaveBeenCalled();
+    serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'snow-monitor:data-updated' } }));
+    expect(onData).toHaveBeenCalledTimes(1);
+    window.removeEventListener('snow-monitor:data-updated', onData);
+  });
 });

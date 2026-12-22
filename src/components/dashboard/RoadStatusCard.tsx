@@ -1,4 +1,6 @@
 import { AlertTriangle, ExternalLink, LoaderCircle, Route, Snowflake } from 'lucide-react';
+import { formatDateTime } from '../../lib/format.js';
+import { isOldRoadStatus } from '../../lib/road/age.js';
 import type { RoadStatusChange } from '../../lib/road/history.js';
 import type { RoadState, RoadStatus } from '../../types/road.js';
 import { Card } from '../ui/Card.js';
@@ -39,6 +41,13 @@ export function RoadStatusCard({
               <>
                 <p className="mt-2 text-lg font-semibold text-amber-100">{STATUS_LABELS[data.status]}</p>
                 {data.statement ? <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">{data.statement}</p> : null}
+                <p className="mt-2 text-xs text-slate-400">Consultado: {formatDateTime(data.fetchedAt)}</p>
+                {isOldRoadStatus(data) ? (
+                  <p className="mt-2 flex items-start gap-2 text-sm font-medium text-amber-200" role="status">
+                    <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                    Es un dato guardado y puede haber cambiado. Mirá el parte oficial antes de salir.
+                  </p>
+                ) : null}
               </>
             ) : (
               <p className="mt-2 text-sm text-slate-400">No se pudo leer un parte oficial reciente.</p>

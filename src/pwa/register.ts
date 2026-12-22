@@ -20,6 +20,21 @@ function watchForUpdates(registration: ServiceWorkerRegistration): void {
   });
 }
 
+/** An installed app can stay open for days without navigating, and browsers only look for updates then. */
+function checkOnReturn(registration: ServiceWorkerRegistration): void {
+  if (typeof document === 'undefined') return;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void Promise.resolve(registration.update?.()).catch(() => undefined);
+  });
+}
+
+function relayNewData(container: ServiceWorkerContainer): void {
+  container.addEventListener?.('message', (event) => {
+    if ((event.data as { type?: string } | null)?.type !== 'snow-monitor:data-updated') return;
+    window.dispatchEvent(new CustomEvent('snow-monitor:data-updated'));
+  });
+}
+
 export async function registerServiceWorker(
   navigatorLike: Navigator = navigator,
 ): Promise<ServiceWorkerRegistrationResult> {
@@ -29,6 +44,8 @@ export async function registerServiceWorker(
   try {
     const registration = await navigatorLike.serviceWorker.register('/sw.js', { scope: '/' });
     watchForUpdates(registration);
+    checkOnReturn(registration);
+    relayNewData(navigatorLike.serviceWorker);
     return { status: 'registered', registration };
   } catch (error) {
     return {
