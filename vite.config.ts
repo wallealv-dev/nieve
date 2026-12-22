@@ -1,3 +1,5 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import type { Plugin, ViteDevServer } from 'vite';
@@ -11,6 +13,7 @@ import { handleRegionalGridRequest } from './api/regional-grid.js';
 import { handleRegionalRequest } from './api/regional.js';
 import { handleRoadRequest } from './api/road.js';
 import { handleWebcamRequest } from './api/webcam.js';
+import { stampServiceWorker } from './src/pwa/stampServiceWorker.js';
 
 function attachHandler(
   server: ViteDevServer,
@@ -46,8 +49,21 @@ function serverlessDevApi(): Plugin {
   };
 }
 
+/** Gives dist/sw.js the list of files of this build, so every release reaches the installed apps. */
+function versionedServiceWorker(): Plugin {
+  return {
+    name: 'versioned-service-worker',
+    apply: 'build',
+    writeBundle(options, bundle) {
+      const file = join(options.dir!, 'sw.js');
+      const assets = Object.keys(bundle).filter((name) => name.startsWith('assets/')).map((name) => `/${name}`);
+      writeFileSync(file, stampServiceWorker(readFileSync('public/sw.js', 'utf8'), assets));
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), serverlessDevApi()],
+  plugins: [react(), tailwindcss(), serverlessDevApi(), versionedServiceWorker()],
   build: {
     rollupOptions: {
       output: {

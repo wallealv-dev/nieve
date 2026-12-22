@@ -40,15 +40,16 @@ function loadWorker(existingCaches: string[]) {
   return { stored, self, dispatch };
 }
 
-test('replaces the caches of the v3-1 worker still installed on returning clients', async () => {
+test('takes over from the v3-1 worker still installed on returning clients', async () => {
   const worker = loadWorker(['snow-monitor-v3-1-shell', 'snow-monitor-v3-1-data']);
 
   await worker.dispatch('install');
   await worker.dispatch('activate');
 
-  expect(version).toMatch(/^snow-monitor-/);
-  expect([...worker.stored.keys()]).toEqual([`${version}-shell`]);
-  expect(worker.stored.get(`${version}-shell`)).toContain('/');
+  // The old data goes; the old shell stays one more version, for the page that is still open.
+  const shell = `snow-monitor-${version}-shell`;
+  expect([...worker.stored.keys()]).toEqual(['snow-monitor-v3-1-shell', shell]);
+  expect(worker.stored.get(shell)).toContain('/');
   expect(worker.self.skipWaiting).toHaveBeenCalled();
   expect(worker.self.clients.claim).toHaveBeenCalled();
 });

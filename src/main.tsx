@@ -24,6 +24,8 @@ createRoot(document.getElementById('root')!).render(
 );
 
 if (typeof window !== 'undefined') {
+  // The worker showed saved data because the signal was slow, and the current answer has just arrived.
+  window.addEventListener('snow-monitor:data-updated', () => void queryClient.invalidateQueries());
   window.addEventListener('load', () => {
     void registerServiceWorker();
   });

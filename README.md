@@ -128,8 +128,10 @@ Pueden usar Web Notifications si el navegador concede permiso. **No son Web Push
 - Manifest e iconos propios.
 - Instalación en escritorio, Android y pantalla de inicio de iPhone.
 - Service worker con caché del shell.
-- `stale-while-revalidate` para respuestas JSON.
+- Datos de `/api`: primero la red. Lo guardado se usa solo sin conexión, si el servidor falla o si tarda más de 4 segundos, y la app se actualiza sola cuando llega la respuesta.
+- El estado de la ruta dice cuándo se consultó y avisa si tiene más de 2 horas.
 - Último dato válido disponible sin conexión cuando ya fue consultado.
+- La versión del service worker la escribe el build a partir de los archivos publicados: no hay que subirla a mano.
 - Aviso cuando existe una versión nueva para recargar.
 
 ## Persistencia local
